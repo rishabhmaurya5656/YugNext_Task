@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Handwritten Digit Recognizer</title>
+<style>
+  :root { --bg:#0f172a; --card:#1e293b; --ink:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --good:#34d399; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--ink); min-height:100vh; display:flex; justify-content:center; padding:24px 16px; }
+  .wrap { width:100%; max-width:860px; }
+  h1 { margin:0 0 4px; font-size:1.6rem; }
+  .sub { color:var(--muted); margin:0 0 20px; font-size:.95rem; }
+  .grid { display:grid; grid-template-columns: 300px 1fr; gap:20px; }
+  @media (max-width:720px){ .grid{ grid-template-columns:1fr; } }
+  .card { background:var(--card); border-radius:14px; padding:18px; }
+  canvas#pad { background:#000; border-radius:10px; touch-action:none; cursor:crosshair; display:block; width:100%; max-width:280px; aspect-ratio:1; }
+  .btns { display:flex; gap:10px; margin-top:12px; }
+  button { flex:1; padding:10px 14px; border:0; border-radius:9px; font-size:.95rem; cursor:pointer; font-weight:600; }
+  #predictBtn { background:var(--accent); color:#06283d; }
+  #clearBtn { background:#334155; color:var(--ink); }
+  .result { display:flex; align-items:center; gap:18px; margin-bottom:14px; }
+  #bigDigit { font-size:4.2rem; font-weight:700; width:90px; height:90px; border-radius:12px; background:#0b1220;
+              display:flex; align-items:center; justify-content:center; color:var(--good); }
+  #conf { color:var(--muted); font-size:.95rem; }
+  #msg { color:#fbbf24; min-height:1.2em; font-size:.9rem; }
+  .bar { display:flex; align-items:center; gap:8px; margin:5px 0; font-size:.85rem; }
+  .bar .lab { width:14px; text-align:right; color:var(--muted); }
+  .bar .track { flex:1; height:12px; background:#0b1220; border-radius:6px; overflow:hidden; }
+  .bar .fill { height:100%; width:0; background:#475569; transition: width .25s; }
+  .bar.top .fill { background: var(--good); }
+  .bar .pct { width:48px; text-align:right; color:var(--muted); font-variant-numeric: tabular-nums; }
+  h3 { margin:16px 0 8px; font-size:.9rem; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
+  canvas#mini { width:96px; height:96px; image-rendering:pixelated; background:#000; border-radius:6px; }
+  .foot { color:var(--muted); font-size:.8rem; margin-top:16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Handwritten Digit Recognizer</h1>
+  <p class="sub">Draw a digit (0-9) in the box. An SVM trained on the UCI Optical Recognition of Handwritten Digits dataset predicts it.</p>
+
+  <div class="grid">
+    <div class="card">
+      <canvas id="pad" width="280" height="280"></canvas>
+      <div class="btns">
+        <button id="predictBtn">Predict</button>
+        <button id="clearBtn">Clear</button>
+      </div>
+      <p id="msg"></p>
+    </div>
+
+    <div class="card">
+      <div class="result">
+        <div id="bigDigit">?</div>
+        <div>
+          <div style="font-size:1.1rem;font-weight:600">Prediction</div>
+          <div id="conf">Draw something to begin</div>
+        </div>
+      </div>
+      <div id="bars"></div>
+      <h3>What the model actually sees (8×8 input)</h3>
+      <canvas id="mini" width="8" height="8"></canvas>
+    </div>
+  </div>
+
+  <p class="foot">Real ML: scikit-learn SVM (RBF kernel) trained locally. No external AI API is used.</p>
+</div>
+
+<script>
+const pad = document.getElementById('pad');
+const ctx = pad.getContext('2d');
+const mini = document.getElementById('mini').getContext('2d');
+const msg = document.getElementById('msg');
+let drawing = false, timer = null;
+
+function resetPad(){ ctx.fillStyle = '#000'; ctx.fillRect(0,0,280,280); }
+resetPad();
+ctx.lineWidth = 20; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#fff';
+
+// build the 10 probability bars
+const bars = document.getElementById('bars');
+for (let i = 0; i < 10; i++) {
+  bars.insertAdjacentHTML('beforeend',
+    `<div class="bar" id="bar${i}"><span class="lab">${i}</span>
+     <div class="track"><div class="fill"></div></div><span class="pct">0%</span></div>`);
+}
+
+function pos(e){
+  const r = pad.getBoundingClientRect();
+  return { x:(e.clientX - r.left) * pad.width / r.width, y:(e.clientY - r.top) * pad.height / r.height };
+}
+pad.addEventListener('pointerdown', e => {
+  drawing = true; pad.setPointerCapture(e.pointerId);
+  const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x+0.01, p.y); ctx.stroke();
+});
+pad.addEventListener('pointermove', e => {
+  if (!drawing) return;
+  const p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); ctx.beginPath(); ctx.moveTo(p.x, p.y);
+});
+function stop(){ if (!drawing) return; drawing = false; clearTimeout(timer); timer = setTimeout(predict, 250); }
+pad.addEventListener('pointerup', stop);
+pad.addEventListener('pointercancel', stop);
+
+document.getElementById('clearBtn').onclick = () => {
+  resetPad(); msg.textContent = '';
+  document.getElementById('bigDigit').textContent = '?';
+  document.getElementById('conf').textContent = 'Draw something to begin';
+  for (let i = 0; i < 10; i++) setBar(i, 0, false);
+  mini.clearRect(0,0,8,8);
+};
+document.getElementById('predictBtn').onclick = predict;
+
+function setBar(i, p, top){
+  const b = document.getElementById('bar'+i);
+  b.classList.toggle('top', top);
+  b.querySelector('.fill').style.width = (p*100).toFixed(1) + '%';
+  b.querySelector('.pct').textContent = (p*100).toFixed(1) + '%';
+}
+
+async function predict(){
+  msg.textContent = '';
+  try {
+    const res = await fetch('/predict', { method:'POST', headers:{'Content-Type':'application/json'},
+                                          body: JSON.stringify({ image: pad.toDataURL('image/png') }) });
+    const data = await res.json();
+    if (!res.ok) { msg.textContent = data.error || 'Error'; return; }
+    document.getElementById('bigDigit').textContent = data.digit;
+    document.getElementById('conf').textContent = 'Confidence: ' + (data.confidence*100).toFixed(1) + '%';
+    data.probabilities.forEach((p,i) => setBar(i, p, i === data.digit));
+    const img = mini.createImageData(8, 8);
+    data.model_input.flat().forEach((v, k) => {
+      const g = Math.round(v*255); img.data.set([g,g,g,255], k*4);
+    });
+    mini.putImageData(img, 0, 0);
+  } catch (err) { msg.textContent = 'Could not reach the server.'; }
+}
+</script>
+</body>
+</html>

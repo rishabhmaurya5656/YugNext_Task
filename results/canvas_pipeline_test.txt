@@ -1,0 +1,6 @@
+1) Round-trip test: held-out dataset images placed on a 280x280 canvas
+   359/360 correct (99.7%)
+
+2) Rendered-font canvas test (computer fonts, NOT real handwriting - harsher style gap)
+   318/400 correct (79.5%)
+   Per digit: 0: 40/40, 1: 29/40, 2: 40/40, 3: 40/40, 4: 28/40, 5: 36/40, 6: 27/40, 7: 38/40, 8: 2/40, 9: 38/40

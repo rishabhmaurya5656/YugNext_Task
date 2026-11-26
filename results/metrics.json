@@ -1,0 +1,57 @@
+{
+  "dataset": {
+    "name": "UCI Optical Recognition of Handwritten Digits (sklearn load_digits)",
+    "samples": 1797,
+    "features": 64,
+    "classes": 10,
+    "train_size": 1437,
+    "test_size": 360
+  },
+  "model_comparison": {
+    "Logistic Regression": {
+      "cv_mean": 0.9652124467673246,
+      "cv_std": 0.007268607335940108,
+      "test_accuracy": 0.9555555555555556
+    },
+    "K-Nearest Neighbors (k=3)": {
+      "cv_mean": 0.986774099883856,
+      "cv_std": 0.0055701208578589345,
+      "test_accuracy": 0.9861111111111112
+    },
+    "Random Forest (200 trees)": {
+      "cv_mean": 0.9763380758807589,
+      "cv_std": 0.00970922393169784,
+      "test_accuracy": 0.9638888888888889
+    },
+    "Neural Network (MLP 128)": {
+      "cv_mean": 0.9777390631049168,
+      "cv_std": 0.006036887457819375,
+      "test_accuracy": 0.9833333333333333
+    },
+    "SVM (RBF, default)": {
+      "cv_mean": 0.9881654084397986,
+      "cv_std": 0.003562834643098075,
+      "test_accuracy": 0.9916666666666667
+    },
+    "SVM (RBF, tuned)": {
+      "cv_mean": 0.9853900503290747,
+      "cv_std": 0.005972200046964796,
+      "test_accuracy": 0.9944444444444445
+    }
+  },
+  "best_svm_params": {
+    "C": 100.0,
+    "gamma": 0.05
+  },
+  "augmentation_experiment": {
+    "plain_on_clean_test": 0.9944444444444445,
+    "plain_on_shifted_test": 0.43333333333333335,
+    "augmented_on_clean_test": 0.9972222222222222,
+    "augmented_on_shifted_test": 0.8027777777777778
+  },
+  "final_model": {
+    "type": "SVC (RBF) + geometric augmentation (11x data)",
+    "test_accuracy": 0.9972222222222222,
+    "misclassified": 1
+  }
+}

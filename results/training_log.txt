@@ -1,0 +1,47 @@
+======================================================================
+HANDWRITTEN DIGIT RECOGNITION - TRAINING PIPELINE
+======================================================================
+Dataset: 1797 images, 64 features (8x8 pixels), 10 classes
+Samples per class: 0: 178, 1: 182, 2: 177, 3: 183, 4: 181, 5: 182, 6: 181, 7: 179, 8: 174, 9: 180
+
+Train/test split (stratified 80/20): 1437 train, 360 test
+
+--- Model comparison (5-fold cross-validation on training set + held-out test) ---
+Logistic Regression          CV = 0.9652 (+/- 0.0073)   Test = 0.9556   [4.0s]
+K-Nearest Neighbors (k=3)    CV = 0.9868 (+/- 0.0056)   Test = 0.9861   [2.9s]
+Random Forest (200 trees)    CV = 0.9763 (+/- 0.0097)   Test = 0.9639   [3.9s]
+Neural Network (MLP 128)     CV = 0.9777 (+/- 0.0060)   Test = 0.9833   [5.3s]
+SVM (RBF, default)           CV = 0.9882 (+/- 0.0036)   Test = 0.9917   [0.2s]
+
+--- Hyper-parameter tuning: SVM with GridSearchCV ---
+Best parameters: {'C': 100, 'gamma': 0.05}   (CV accuracy = 0.9854)
+Tuned SVM test accuracy: 0.9944
+
+--- Data augmentation experiment (shift, rotation, shear, width) ---
+Training set grows from 1437 to 15807 images
+Without augmentation : clean test = 0.9944 | shifted test = 0.4333
+With augmentation    : clean test = 0.9972 | shifted test = 0.8028
+
+--- Final model: SVM (RBF) + geometric augmentation ---
+Test accuracy: 0.9972  (359/360 correct)
+
+Classification report:
+              precision    recall  f1-score   support
+
+           0      0.973     1.000     0.986        36
+           1      1.000     1.000     1.000        36
+           2      1.000     1.000     1.000        35
+           3      1.000     1.000     1.000        37
+           4      1.000     1.000     1.000        36
+           5      1.000     1.000     1.000        37
+           6      1.000     0.972     0.986        36
+           7      1.000     1.000     1.000        36
+           8      1.000     1.000     1.000        35
+           9      1.000     1.000     1.000        36
+
+    accuracy                          0.997       360
+   macro avg      0.997     0.997     0.997       360
+weighted avg      0.997     0.997     0.997       360
+
+
+Model saved -> D:\ML_Project\YugNext\digit_recognizer\models\digit_model.joblib
